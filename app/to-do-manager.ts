@@ -29,11 +29,27 @@ export class TodoManager {
    * @returns Promise containing an array of Todo items, sorted by creation date (newest first)
    */
   async list(): Promise<Todo[]> {
-    const todos = await this.kv.get(this.todosKey, "json");
-    if (Array.isArray(todos)) {
-      todos.sort((a: Todo, b: Todo) => b.createdAt - a.createdAt);
+    let todos: unknown;
+    try {
+      todos = await this.kv.get(this.todosKey, "json");
+    } catch (error) {
+      console.error(
+        `Failed to read todos from KV key "${this.todosKey}":`,
+        error,
+      );
+      throw new Error("Failed to load todos from storage");
     }
-    return (todos || []) as Todo[];
+    if (todos === null || todos === undefined) {
+      return [];
+    }
+    if (!Array.isArray(todos)) {
+      console.error(
+        `Corrupted data in KV key "${this.todosKey}": expected array, got ${typeof todos}`,
+      );
+      return [];
+    }
+    todos.sort((a: Todo, b: Todo) => b.createdAt - a.createdAt);
+    return todos as Todo[];
   }
 
   /**
@@ -83,6 +99,9 @@ export class TodoManager {
   async delete(id: string): Promise<void> {
     const todos = await this.list();
     const newTodos = todos.filter((todo) => todo.id !== id);
+    if (newTodos.length === todos.length) {
+      throw new Error(`Todo with id ${id} not found`);
+    }
     await this.kv.put(this.todosKey, JSON.stringify(newTodos), {
       expirationTtl: 300,
     });

@@ -77,5 +77,19 @@ describe("TodoManager", () => {
       const storedTodos = await manager.list();
       expect(storedTodos).toEqual([todo2]);
     });
+
+    it("throws when deleting a non-existent todo", async () => {
+      await expect(manager.delete("non-existent-id")).rejects.toThrow(
+        "Todo with id non-existent-id not found",
+      );
+    });
+  });
+
+  describe("toggle()", () => {
+    it("throws when toggling a non-existent todo", async () => {
+      await expect(manager.toggle("non-existent-id")).rejects.toThrow(
+        "Todo with id non-existent-id not found",
+      );
+    });
   });
 });

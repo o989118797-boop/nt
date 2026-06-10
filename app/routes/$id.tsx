@@ -32,14 +32,38 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
     }
 
     case "toggle": {
-      const id = formData.get("id") as string;
-      await todoManager.toggle(id);
+      const id = formData.get("id");
+      if (typeof id !== "string" || !id)
+        return Response.json({ error: "Invalid id" }, { status: 400 });
+      try {
+        await todoManager.toggle(id);
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message.includes("not found")
+        ) {
+          return Response.json({ error: error.message }, { status: 404 });
+        }
+        throw error;
+      }
       return { success: true };
     }
 
     case "delete": {
-      const id = formData.get("id") as string;
-      await todoManager.delete(id);
+      const id = formData.get("id");
+      if (typeof id !== "string" || !id)
+        return Response.json({ error: "Invalid id" }, { status: 400 });
+      try {
+        await todoManager.delete(id);
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message.includes("not found")
+        ) {
+          return Response.json({ error: error.message }, { status: 404 });
+        }
+        throw error;
+      }
       return { success: true };
     }
 
