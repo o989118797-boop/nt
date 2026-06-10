@@ -44,9 +44,13 @@ export default async function handleRequest(
     },
   );
 
-  void body.allReady.then(() => {
-    clearTimeout(timeoutId);
-  });
+  body.allReady.then(
+    () => clearTimeout(timeoutId),
+    (error) => {
+      clearTimeout(timeoutId);
+      console.error("Streaming render failed:", error);
+    },
+  );
 
   if (isbot(request.headers.get("user-agent") || "")) {
     await body.allReady;
