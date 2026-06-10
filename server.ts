@@ -30,7 +30,7 @@ export default {
       });
       return await handleRemixRequest(request, loadContext);
     } catch (error) {
-      console.log(error);
+      console.error(error instanceof Error ? error.message : "Unknown error");
       return new Response("An unexpected error occurred", { status: 500 });
     }
   },

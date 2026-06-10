@@ -5,7 +5,13 @@ import {
 import { useLoaderData, Form } from "@remix-run/react";
 import { TodoManager } from "~/to-do-manager";
 
+const MAX_TODO_TEXT_LENGTH = 500;
+const VALID_LIST_ID = /^[A-Za-z0-9_-]{10,30}$/;
+
 export const loader = async ({ params, context }: LoaderFunctionArgs) => {
+  if (!params.id || !VALID_LIST_ID.test(params.id)) {
+    throw new Response("Invalid list ID", { status: 400 });
+  }
   const todoManager = new TodoManager(
     context.cloudflare.env.TO_DO_LIST,
     params.id,
@@ -15,6 +21,9 @@ export const loader = async ({ params, context }: LoaderFunctionArgs) => {
 };
 
 export async function action({ request, context, params }: ActionFunctionArgs) {
+  if (!params.id || !VALID_LIST_ID.test(params.id)) {
+    return Response.json({ error: "Invalid list ID" }, { status: 400 });
+  }
   const todoManager = new TodoManager(
     context.cloudflare.env.TO_DO_LIST,
     params.id,
@@ -27,18 +36,27 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
       const text = formData.get("text");
       if (typeof text !== "string" || !text)
         return Response.json({ error: "Invalid text" }, { status: 400 });
+      if (text.length > MAX_TODO_TEXT_LENGTH)
+        return Response.json(
+          { error: `Text exceeds ${MAX_TODO_TEXT_LENGTH} characters` },
+          { status: 400 },
+        );
       await todoManager.create(text);
       return { success: true };
     }
 
     case "toggle": {
-      const id = formData.get("id") as string;
+      const id = formData.get("id");
+      if (typeof id !== "string" || !id)
+        return Response.json({ error: "Invalid id" }, { status: 400 });
       await todoManager.toggle(id);
       return { success: true };
     }
 
     case "delete": {
-      const id = formData.get("id") as string;
+      const id = formData.get("id");
+      if (typeof id !== "string" || !id)
+        return Response.json({ error: "Invalid id" }, { status: 400 });
       await todoManager.delete(id);
       return { success: true };
     }
@@ -62,6 +80,7 @@ export default function () {
           <input
             type="text"
             name="text"
+            maxLength={MAX_TODO_TEXT_LENGTH}
             className="flex-1 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white shadow-sm px-4 py-2"
             placeholder="Add a new todo..."
           />
